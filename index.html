@@ -162,42 +162,18 @@
       document.getElementById('btn-continue').style.display = 'inline-block';
     }
     if (localStorage.getItem('ttn3d_save')) document.getElementById('btn-continue').style.display = 'inline-block';
-    function startWithLoader(isContinue) {
-      initAudio();
+        function startWithLoader(isContinue) {
+      try { initAudio(); } catch(e) {}
       document.getElementById('overlay').style.display = 'none';
-      const ld = document.getElementById('loader-screen');
-      ld.style.display = 'flex';
-      if (!isContinue) {
-        localStorage.removeItem('ttn3d_save');
-        map = baseMapStr.map(r => r.split('').map(Number));
-        player.x = 5.5; player.y = 1.5; player.dir = Math.PI / 2; player.pitch = 0; player.z = 0;
-        chapter = 1; hasNotebook = hasKey1 = door1Open = hasCode = hasCard = door2Open = rescued = false;
-        items.forEach(it => { it.done = (it.id === 'card'); });
-      } else {
-        const s = JSON.parse(localStorage.getItem('ttn3d_save') || 'null');
-        if (s) {
-          player.x = s.px; player.y = s.py; player.dir = s.pdir;
-          chapter = s.chapter; hasNotebook = s.hasNotebook; hasKey1 = s.hasKey1; door1Open = s.door1Open;
-          hasCode = s.hasCode; hasCard = s.hasCard; door2Open = s.door2Open; rescued = s.rescued;
-          map = baseMapStr.map(r => r.split('').map(Number));
-          if (door1Open) map[3][5] = 0;
-          if (door2Open) map[7][5] = 0;
-          items.forEach(it => {
-            if (it.id === 'notebook') it.done = hasNotebook;
-            if (it.id === 'key1') it.done = hasKey1;
-            if (it.id === 'door1') it.done = door1Open;
-            if (it.id === 'codepaper') it.done = hasCode;
-            if (it.id === 'safe') it.done = hasCard;
-            if (it.id === 'door2') it.done = door2Open;
-            if (it.id === 'rescue') it.done = rescued;
-          });
-        }
-      }
+      document.getElementById('loader-screen').style.display = 'none';
+      map = baseMapStr.map(r => r.split('').map(Number));
+      player.x = 4.5; player.y = 1.5; player.dir = Math.PI / 2; player.pitch = 0; player.z = 0; player.hp = 100;
+      chapter = 1; keyShards = 0; hasSword = false; enemiesKilled = 0; hasCastleKey = false; hasFinalKey = false; cutsceneTimer = 0;
+      bagItems = []; enemies = [];
+      items.forEach(it => it.done = false);
+      document.getElementById('hp-bar').style.width = '100%'; document.getElementById('hp-txt').textContent = '100%';
       updateQuest();
-      setTimeout(() => {
-        ld.style.display = 'none';
-        try { if (cv.requestPointerLock) cv.requestPointerLock(); } catch(e) {}
-      }, 150);
+      try { if (cv.requestPointerLock) cv.requestPointerLock(); } catch(e) {}
     }
 
     function pauseToMenu() {
@@ -410,6 +386,7 @@
   </script>
 </body>
 </html>
+
 
 
 
