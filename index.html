@@ -26,7 +26,7 @@
 <body>
   <div id="crosshair"></div>
   <div id="hud-left">
-    <b>🎮 Điều khiển (20m/giây):</b><br>• <b>W A S D</b>: Đi | <b>Shift</b>: Chạy | <b>Space</b>: Nhảy<br>• <b>Q</b>: Đèn Pin | <b>E</b>: Tương tác | <b>F / Chuột</b>: Chặt/Đánh<br>
+    <b>🎮 Điều khiển (Đi: 5km/h | Chạy: 12km/h):</b><br>• <b>W A S D</b>: Đi | <b>Shift</b>: Chạy | <b>Space</b>: Nhảy<br>• <b>Q</b>: Đèn Pin | <b>E</b>: Tương tác | <b>F / Chuột</b>: Chặt/Đánh<br>
     <button class="mini-btn" onclick="openBag()">🎒 Balo [Tab]</button>
     <button class="mini-btn" id="q-btn" onclick="toggleFlashlight()">🔦 Đèn pin [Q]: TẮT</button>
   </div>
@@ -101,22 +101,22 @@
 
     // 2. RỪNG CÂY THÔNG & CÂY LẤY GỖ (Mỗi cây chặt rơi ra 5 khúc gỗ)
     const chopTrees = [];
-    function spawnTree(x, z, canChop) {
+        function spawnTree(x, z) {
       const g = new THREE.Group();
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.3, 2.2, 8), new THREE.MeshStandardMaterial({ color: canChop ? 0x7c2d12 : 0x3f2312 }));
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 2.2, 8), new THREE.MeshStandardMaterial({ color: 0x5c3419 }));
       trunk.position.y = 1.1; g.add(trunk);
       [2.5, 3.8, 5.0].forEach((py, idx) => {
-        const cone = new THREE.Mesh(new THREE.ConeGeometry(1.6 - idx * 0.32, 2.2, 8), new THREE.MeshStandardMaterial({ color: canChop ? 0x15803d : 0x0f3d22 }));
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(1.6 - idx * 0.32, 2.2, 8), new THREE.MeshStandardMaterial({ color: 0x15803d }));
         cone.position.y = py; g.add(cone);
       });
       g.position.set(x, 0, z); ch1Group.add(g);
-      if (canChop) chopTrees.push({ mesh: g, chopped: false });
+      chopTrees.push({ mesh: g, hits: 0, chopped: false });
     }
-    for (let i = 0; i < 160; i++) {
+    for (let i = 0; i < 180; i++) {
       const tx = (Math.random() - 0.5) * 180;
       const tz = -8 - Math.random() * 340;
-      if (Math.abs(tx) < 4.5 && tz > -115 && tz < -90) continue;
-      spawnTree(tx, tz, i < 28);
+      if (Math.abs(tx) < 5.5 && tz > -118 && tz < -88) continue;
+      spawnTree(tx, tz);
     }
 
     // 3. NGÔI NHÀ TO CÁCH 2KM (z = -100, tương đương 100 đơn vị × 20m = 2.000m = 2km)
@@ -328,12 +328,25 @@
     function swingWeapon() {
       if (handSwing > 0) return;
       handSwing = 1;
-      if (chapter === 1 && hasAxe) {
+            if (chapter === 1 && hasAxe) {
+        let bestTree = null, bestDist = 5.0;
         for (const tr of chopTrees) {
-          if (!tr.chopped && camera.position.distanceTo(tr.mesh.position) < 2.8) {
-            tr.chopped = true; tr.mesh.visible = false; woodBag += 5;
-            say('🪓 CHẶT GỖ', 'Rắc! Cây đổ rơi ra 5 khúc gỗ (Túi: ' + woodBag + ' khúc).'); updateQuest(); return;
+          if (!tr.chopped) {
+            const d = Math.hypot(camera.position.x - tr.mesh.position.x, camera.position.z - tr.mesh.position.z);
+            if (d <= bestDist) { bestDist = d; bestTree = tr; }
           }
+        }
+        if (bestTree) {
+          bestTree.hits++;
+          bestTree.mesh.rotation.z = (bestTree.hits % 2 === 0 ? 1 : -1) * 0.06;
+          if (bestTree.hits >= 5) {
+            bestTree.chopped = true; bestTree.mesh.visible = false; woodBag += 5;
+            say('🪓 CHẶT GỖ (5/5)', 'RẦM! Cây đổ xuống rơi ra 5 khúc gỗ (Túi đang có: ' + woodBag + ' khúc).');
+            updateQuest();
+          } else {
+            say('🪓 CHẶT GỖ', 'Cốp! Đã chặt nhát ' + bestTree.hits + '/5 vào thân cây...');
+          }
+          return;
         }
         for (const w of wolves) {
           if (!w.collected && camera.position.distanceTo(w.mesh.position) < 2.8) {
@@ -380,7 +393,7 @@
         if (cutscene === 0) { if (document.pointerLockElement) document.exitPointerLock(); const ov = document.getElementById('overlay'); ov.style.display = 'flex'; ov.innerHTML = '<h1 style="color:#ef4444">😵 CẬU ĐÃ BỊ ĐÁNH NGẤT GIỮA RỪNG SÂU!</h1><p style="margin:10px 0;color:#38bdf8">🔒 Chương 3 & Chương 4: Sắp ra mắt!</p><button class="menu-btn" onclick="location.reload()">🔄 CHƠI LẠI</button>'; }
       } else if (document.getElementById('overlay').style.display === 'none') {
         const sprint = (keys['ShiftLeft'] || keys['ShiftRight']) && stamina > 0;
-        const step = (sprint ? 2.0 : 1.0) * dt;
+        const step = (sprint ? 9.0 : 4.5) * dt;
         const fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)), rgt = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
         let mv = false;
         if (keys['KeyW']) { camera.position.addScaledVector(fwd, step); mv = true; }
@@ -410,14 +423,14 @@
             if (w.chasing) {
               const ang = Math.atan2(camera.position.x - w.mesh.position.x, camera.position.z - w.mesh.position.z);
               w.mesh.rotation.y = ang;
-              w.mesh.position.x += Math.sin(ang) * 1.35 * dt;
-              w.mesh.position.z += Math.cos(ang) * 1.35 * dt;
+              w.mesh.position.x += Math.sin(ang) * 6.2 * dt;
+              w.mesh.position.z += Math.cos(ang) * 6.2 * dt;
             } else {
               w.timer -= dt;
               if (w.timer <= 0) { w.wanderAng = Math.random() * Math.PI * 2; w.timer = 2 + Math.random() * 3; }
               w.mesh.rotation.y = w.wanderAng;
-              w.mesh.position.x += Math.sin(w.wanderAng) * 0.45 * dt;
-              w.mesh.position.z += Math.cos(w.wanderAng) * 0.45 * dt;
+              w.mesh.position.x += Math.sin(w.wanderAng) * 1.8 * dt;
+              w.mesh.position.z += Math.cos(w.wanderAng) * 1.8 * dt;
             }
           });
         }
@@ -441,3 +454,5 @@
   </script>
 </body>
 </html>
+
+
