@@ -265,7 +265,7 @@
       const dt = Math.min(0.05, (now - lastTime) / 1000); lastTime = now;
       if (biteCooldown > 0) biteCooldown -= dt;
       if (hp > 0 && hp < 100 && document.getElementById('overlay').style.display === 'none') {
-        healTimer += dt; document.getElementById('hp-txt').textContent = hp + '% (Hồi +10 sau ' + Math.max(0, Math.ceil(30 - healTimer)) + 's)';
+        healTimer += dt; document.getElementById('hp-txt').textContent = hp + '%';
         if (healTimer >= 30) { healTimer = 0; hp = Math.min(100, hp + 10); document.getElementById('hp-bar').style.width = hp + '%'; document.getElementById('hp-txt').textContent = hp + '%'; say('💚 HỒI MÁU', 'An toàn 30s! Đã hồi +10 HP.'); }
       } else if (hp >= 100) healTimer = 0;
 
@@ -286,7 +286,17 @@
           const dxT = camera.position.x - (-2.2), dzT = camera.position.z - 2.0;
           if (Math.abs(dxT) < 1.45 && Math.abs(dzT) < 0.85) { if (Math.abs(dxT)/1.45 > Math.abs(dzT)/0.85) camera.position.x = -2.2 + Math.sign(dxT)*1.45; else camera.position.z = 2.0 + Math.sign(dzT)*0.85; }
           if (!mansionOpen && Math.abs(camera.position.x) < 11 && camera.position.z < bigHouseZ + 1.5 && camera.position.z > bigHouseZ + 0.5) camera.position.z = bigHouseZ + 1.5;
-          if (!kidRescued) { const dxC = camera.position.x - 1.5, dzC = camera.position.z - (bigHouseZ - 4); if (Math.abs(dxC) < 1.35 && Math.abs(dzC) < 1.35) { if (Math.abs(dxC) > Math.abs(dzC)) camera.position.x = 1.5 + Math.sign(dxC)*1.35; else camera.position.z = (bigHouseZ - 4) + Math.sign(dzC)*1.35; } }
+                    if (!kidRescued) { const dxC = camera.position.x - 1.5, dzC = camera.position.z - (bigHouseZ - 4); if (Math.abs(dxC) < 1.35 && Math.abs(dzC) < 1.35) { if (Math.abs(dxC) > Math.abs(dzC)) camera.position.x = 1.5 + Math.sign(dxC)*1.35; else camera.position.z = (bigHouseZ - 4) + Math.sign(dzC)*1.35; } }
+          for (const tr of chopTrees) {
+            if (!tr.chopped) {
+              const dxTr = camera.position.x - tr.mesh.position.x, dzTr = camera.position.z - tr.mesh.position.z;
+              const dTr = Math.hypot(dxTr, dzTr);
+              if (dTr > 0.001 && dTr < 0.72) {
+                camera.position.x = tr.mesh.position.x + (dxTr / dTr) * 0.72;
+                camera.position.z = tr.mesh.position.z + (dzTr / dTr) * 0.72;
+              }
+            }
+          }
         }
         let floorY = 1.65;
         if (chapter === 2 && camera.position.z < -13 && camera.position.z > -24 && Math.abs(camera.position.x) < 7) floorY = 1.65 + Math.min(2.1, Math.max(0, (-13 - camera.position.z) * 0.38));
@@ -323,3 +333,4 @@
   </script>
 </body>
 </html>
+
