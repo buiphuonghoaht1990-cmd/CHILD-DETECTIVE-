@@ -358,7 +358,21 @@
         if (keys['KeyS']) { camera.position.addScaledVector(fwd, -step); mv = true; }
         if (keys['KeyA']) { camera.position.addScaledVector(rgt, -step); mv = true; }
         if (keys['KeyD']) { camera.position.addScaledVector(rgt, step); mv = true; }
-        if (!doorOpen && chapter === 1 && camera.position.z < -1.5 && camera.position.z > -2.5) camera.position.z = -1.5;
+                if (!doorOpen && chapter === 1 && camera.position.z < -1.5 && camera.position.z > -2.5) camera.position.z = -1.5;
+        if (chapter === 1) {
+          // Chặn đi xuyên tường nhà gỗ khởi đầu
+          if (camera.position.z > -2.5 && camera.position.z < 5.5) {
+            if (camera.position.x < -3.5) camera.position.x = -3.5;
+            if (camera.position.x > 3.5) camera.position.x = 3.5;
+            if (camera.position.z > 4.5) camera.position.z = 4.5;
+          }
+          // Chặn đi xuyên chiếc bàn gỗ thấp (-2.2, 2.0)
+          const dxT = camera.position.x - (-2.2), dzT = camera.position.z - 2.0;
+          if (Math.abs(dxT) < 1.45 && Math.abs(dzT) < 0.85) {
+            if (Math.abs(dxT) / 1.45 > Math.abs(dzT) / 0.85) camera.position.x = -2.2 + Math.sign(dxT) * 1.45;
+            else camera.position.z = 2.0 + Math.sign(dzT) * 0.85;
+          }
+        }
         if (!kidRescued && chapter === 1) {
           const dxC = camera.position.x - 1.5, dzC = camera.position.z - (bigHouseZ - 4);
           if (Math.abs(dxC) < 1.35 && Math.abs(dzC) < 1.35) { if (Math.abs(dxC) > Math.abs(dzC)) camera.position.x = 1.5 + Math.sign(dxC) * 1.35; else camera.position.z = (bigHouseZ - 4) + Math.sign(dzC) * 1.35; }
@@ -415,6 +429,7 @@
   </script>
 </body>
 </html>
+
 
 
 
