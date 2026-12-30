@@ -28,8 +28,10 @@
   <div id="crosshair"></div>
   <div id="hud-left">
     <b>🎮 Điều khiển:</b><br>• <b>W A S D</b>: Đi | <b>Shift</b>: Chạy | <b>Space</b>: Nhảy<br>• <b>1-4</b>: Đổi đồ | <b>Q</b>: Đèn Pin | <b>E</b>: Mở/Nhặt | <b>F/Chuột</b>: Chặt/Đánh<br>
-    <button class="mini-btn" onclick="openBag()">🎒 Balo [Tab]</button>
+        <button class="mini-btn" onclick="openBag()">🎒 Balo [Tab]</button>
     <button class="mini-btn" id="q-btn" onclick="toggleFlashlight()">🔦 Đèn pin [Q]: TẮT</button>
+    <button class="mini-btn" id="snd-btn" onclick="toggleAudio()">🔊 Âm thanh: BẬT</button>
+    <button class="mini-btn" style="border-color:#ef4444;color:#fca5a5" onclick="exitAndSave()">🚪 Lưu & Thoát</button>
   </div>
   <div id="compass-box"><span id="comp-dir">🧭 Hướng: BẮC</span><span>|</span><span id="comp-km">🥾 Đã đi: 0.00 / 100.0 km</span></div>
   <div id="quest-box"><div style="font-size:11px;font-weight:800;color:#38bdf8" id="q-chap">CHƯƠNG 1</div><div style="font-size:14.5px;font-weight:700;color:#fbbf24;margin:3px 0" id="q-title">Giải Cứu Cậu Bé</div><div id="q-list" style="font-size:12px;line-height:1.5"></div></div>
@@ -42,7 +44,13 @@
     <div id="slot-4" class="slot" onclick="selectSlot(4)"><b>4</b><span id="s4-ic">❌</span></div>
   </div>
   <div id="dialog-box"><div id="dlg-speaker">🕵️ THÁM TỬ NHÍ</div><div id="dlg-text">Mình tỉnh dậy trong căn nhà gỗ nhỏ. Trên bàn thấp có 4 món đồ: Đèn pin, Rìu, Túi đựng đồ và Quyển sổ rách...</div></div>
-  <div class="modal" id="overlay" style="display:flex"><h1 style="font-size:30px;color:#fbbf24;margin-bottom:8px">🕵️ THÁM TỬ NHÍ 3D: ĐẠI NGÀN 100KM</h1><button class="menu-btn" onclick="startGame()">▶️ BẮT ĐẦU CHƯƠNG 1</button></div>
+    <div class="modal" id="overlay" style="display:flex">
+    <h1 style="font-size:30px;color:#fbbf24;margin-bottom:8px">🕵️ THÁM TỬ NHÍ 3D: ĐẠI NGÀN 100KM</h1>
+    <p style="color:#cbd5e1;font-size:13.5px;margin-bottom:10px">Nhập tên của bạn để tạo <b>Server Lưu Trữ Riêng</b> (tự động sao lưu khi thoát đột ngột):</p>
+    <input id="player-name" placeholder="Tên người chơi (VD: MinhNhat)..." style="width:260px;padding:10px 14px;border-radius:99px;border:1.5px solid #38bdf8;background:#0f172a;color:#fff;text-align:center;font-size:14px;outline:none" oninput="checkSaveSlot()" />
+    <button class="menu-btn" id="cont-btn" style="display:none;background:linear-gradient(90deg,#16a34a,#22c55e);color:#fff" onclick="continueGame()">⏯️ CHƠI TIẾP TIẾN TRÌNH CŨ</button>
+    <button class="menu-btn" onclick="startNewGame()">▶️ BẮT ĐẦU TRÒ CHƠI MỚI</button>
+  </div>
   <div class="modal" id="bag-modal"><div class="card-box"><div style="display:flex;justify-content:space-between"><b style="color:#fbbf24">🎒 BALO MANH MỐI</b><button class="mini-btn" onclick="closeModal('bag-modal')">✕ Đóng</button></div><div id="bag-items" style="margin:12px 0;display:grid;grid-template-columns:1fr 1fr;gap:8px"></div><div id="bag-detail" style="background:#1e293b;padding:10px;border-radius:8px;font-size:13px">Bấm vào vật phẩm để xem.</div></div></div>
   <div class="modal" id="puzzle-modal"><div class="card-box"><b style="color:#fbbf24" id="pz-title">🔐 NHẬP MÃ</b><p id="pz-desc" style="font-size:13px;color:#cbd5e1;margin:8px 0"></p><div id="pz-body"></div><button class="mini-btn" style="margin-top:10px" onclick="closeModal('puzzle-modal')">Đóng</button></div></div>
   <script src="three.min.js"></script>
@@ -238,7 +246,7 @@
         }
         for (const tr of chopTrees) {
           if (!tr.chopped && Math.hypot(camera.position.x - tr.mesh.position.x, camera.position.z - tr.mesh.position.z) <= 5.0) {
-            tr.hits++; tr.mesh.rotation.z = (tr.hits % 2 === 0 ? 1 : -1) * 0.06;
+            tr.hits++; playSfx(180, 0.12, 'square'); tr.mesh.rotation.z = (tr.hits % 2 === 0 ? 1 : -1) * 0.06;
             if (tr.hits >= 5) {
               tr.chopped = true; tr.mesh.visible = false;
               for (let i = 0; i < 5; i++) { const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.95, 10), new THREE.MeshStandardMaterial({ color: 0x78350f })); cyl.rotation.z = Math.PI / 2; cyl.rotation.y = Math.random() * Math.PI; cyl.position.set(tr.mesh.position.x + (Math.random() - 0.5) * 1.4, 0.09, tr.mesh.position.z + (Math.random() - 0.5) * 1.4); ch1Group.add(cyl); droppedLogs.push({ mesh: cyl, picked: false }); }
@@ -261,7 +269,8 @@
     document.addEventListener('mousemove', e => { if (document.pointerLockElement === renderer.domElement && cutscene === 0) { yaw -= e.movementX * 0.0024; pitch = Math.max(-1.2, Math.min(1.2, pitch - e.movementY * 0.0024)); camera.rotation.order = 'YXZ'; camera.rotation.y = yaw; camera.rotation.x = pitch; } });
 
     function animate(now) {
-      requestAnimationFrame(animate);
+      const savedU = localStorage.getItem('ttn_last_user'); if (savedU && document.getElementById('player-name')) { document.getElementById('player-name').value = savedU; checkSaveSlot(); }
+    requestAnimationFrame(animate);
       const dt = Math.min(0.05, (now - lastTime) / 1000); lastTime = now;
       if (biteCooldown > 0) biteCooldown -= dt;
       if (hp > 0 && hp < 100 && document.getElementById('overlay').style.display === 'none') {
@@ -334,7 +343,7 @@
               const ang = Math.atan2(camera.position.x - w.mesh.position.x, camera.position.z - w.mesh.position.z); w.mesh.rotation.y = ang;
               const nx = w.mesh.position.x + Math.sin(ang) * 6.5 * dt, nz = w.mesh.position.z + Math.cos(ang) * 6.5 * dt;
               if (dUnits > 1.6 && !(nz > -3.2 && nz < 6.0 && Math.abs(nx) < 5.0) && !(nz > bigHouseZ - 18 && nz < bigHouseZ + 2.2 && Math.abs(nx) < 12.0)) { w.mesh.position.x = nx; w.mesh.position.z = nz; }
-              if (dUnits <= 2.3 && biteCooldown <= 0) { biteCooldown = 1.1; healTimer = 0; hp = Math.max(0, hp - 15); document.getElementById('hp-bar').style.width = hp + '%'; document.getElementById('hp-txt').textContent = hp + '%'; say('🐺 SÓI TẤN CÔNG!', 'Sói cắn mất 15 HP! Bấm [2] cầm rìu đánh trả!'); if (hp <= 0) { if (document.pointerLockElement) document.exitPointerLock(); const ov = document.getElementById('overlay'); ov.style.display = 'flex'; ov.innerHTML = '<h1 style="color:#ef4444">💀 BẠN ĐÃ BỊ SÓI CẮN GỤC!</h1><button class="menu-btn" onclick="location.reload()">🔄 CHƠI LẠI</button>'; } }
+              if (dUnits <= 2.3 && biteCooldown <= 0) { biteCooldown = 1.1; playSfx(110, 0.25, 'sawtooth'); healTimer = 0; hp = Math.max(0, hp - 15); document.getElementById('hp-bar').style.width = hp + '%'; document.getElementById('hp-txt').textContent = hp + '%'; say('🐺 SÓI TẤN CÔNG!', 'Sói cắn mất 15 HP! Bấm [2] cầm rìu đánh trả!'); if (hp <= 0) { if (document.pointerLockElement) document.exitPointerLock(); const ov = document.getElementById('overlay'); ov.style.display = 'flex'; ov.innerHTML = '<h1 style="color:#ef4444">💀 BẠN ĐÃ BỊ SÓI CẮN GỤC!</h1><button class="menu-btn" onclick="location.reload()">🔄 CHƠI LẠI</button>'; } }
             } else { w.timer -= dt; if (w.timer <= 0) { w.wanderAng = Math.random() * Math.PI * 2; w.timer = 2 + Math.random() * 3; } const nx = w.mesh.position.x + Math.sin(w.wanderAng) * 2.0 * dt, nz = w.mesh.position.z + Math.cos(w.wanderAng) * 2.0 * dt; if (!(nz > -3.2 && nz < 6.0 && Math.abs(nx) < 5.0) && !(nz > bigHouseZ - 18 && nz < bigHouseZ + 2.2 && Math.abs(nx) < 12.0)) { w.mesh.rotation.y = w.wanderAng; w.mesh.position.x = nx; w.mesh.position.z = nz; } else w.wanderAng += Math.PI; }
           });
         }
@@ -357,9 +366,11 @@
       const btn = document.getElementById('interact-btn'); if (currentTarget) { btn.style.display = 'block'; btn.textContent = currentTarget.label; } else btn.style.display = 'none';
       renderer.render(scene, camera);
     }
+    const savedU = localStorage.getItem('ttn_last_user'); if (savedU && document.getElementById('player-name')) { document.getElementById('player-name').value = savedU; checkSaveSlot(); }
     requestAnimationFrame(animate);
   </script>
 </body>
 </html>
+
 
 
