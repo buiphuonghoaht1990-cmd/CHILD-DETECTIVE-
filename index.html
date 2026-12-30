@@ -39,7 +39,8 @@
   <div id="hotbar" style="position:fixed;bottom:76px;left:50%;transform:translateX(-50%);display:flex;gap:8px;background:rgba(10,15,28,.9);padding:6px;border-radius:12px;border:1.5px solid #475569;z-index:25">
     <div id="slot-1" onclick="selectSlot(1)" style="width:54px;height:54px;border:2px solid #94a3b8;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-size:11px;cursor:pointer"><b>1</b><span id="s1-ic">❌</span></div>
     <div id="slot-2" onclick="selectSlot(2)" style="width:54px;height:54px;border:2px solid #94a3b8;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-size:11px;cursor:pointer"><b>2</b><span id="s2-ic">❌</span></div>
-    <div id="slot-3" onclick="selectSlot(3)" style="width:54px;height:54px;border:2px solid #94a3b8;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-size:11px;cursor:pointer"><b>3</b><span id="s3-ic">❌</span></div>
+        <div id="slot-3" onclick="selectSlot(3)" style="width:54px;height:54px;border:2px solid #475569;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-size:11px;cursor:pointer"><b>3</b><span id="s3-ic">❌</span></div>
+    <div id="slot-4" onclick="selectSlot(4)" style="width:54px;height:54px;border:2px solid #475569;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-size:11px;cursor:pointer"><b>4</b><span id="s4-ic">❌</span></div>
   </div>
   <div id="dialog-box"><div id="dlg-speaker">🕵️ THÁM TỬ NHÍ</div><div id="dlg-text">Mình tỉnh dậy trong căn nhà gỗ nhỏ. Trên bàn thấp có Đèn pin [Q], Rìu chặt gỗ và Quyển sổ rách...</div></div>
 
@@ -98,6 +99,14 @@
     bagGroup.add(bBody, bFlap, bBuckle, bStrap); bagGroup.position.set(0.36, -0.22, -0.68); bagGroup.visible = false;
 
     handGroup.add(arm, torchGroup, axeGroup, bagGroup);
+    const bookGroup = new THREE.Group();
+    const bkCover = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.05, 0.34), new THREE.MeshStandardMaterial({ color: 0x92400e }));
+    const bkPages = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.035, 0.32), new THREE.MeshStandardMaterial({ color: 0xfef3c7 }));
+    bkPages.position.x = 0.015;
+    bookGroup.add(bkCover, bkPages);
+    bookGroup.position.set(0.36, -0.24, -0.68); bookGroup.rotation.set(0.35, -0.2, 0.1); bookGroup.visible = false;
+    handGroup.add(bookGroup);
+    let hasBookItem = false;
     camera.add(handGroup);
 
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(800, 1200), new THREE.MeshStandardMaterial({ color: 0x13381e, roughness: 0.95 }));
@@ -214,12 +223,13 @@
     const droppedLogs = [];
 
     function say(w, t) { document.getElementById('dlg-speaker').textContent = w; document.getElementById('dlg-text').textContent = t; }
-    function selectSlot(n) {
+        function selectSlot(n) {
       activeSlot = n;
-      [1, 2, 3].forEach(i => { const el = document.getElementById('slot-' + i); if (el) el.style.borderColor = (i === n) ? '#fbbf24' : '#475569'; });
+      [1, 2, 3, 4].forEach(i => { const el = document.getElementById('slot-' + i); if (el) el.style.borderColor = (i === n) ? '#fbbf24' : '#475569'; });
       torchGroup.visible = (n === 1 && hasTorch);
       axeGroup.visible = (n === 2 && (hasAxe || hasSword2));
       bagGroup.visible = (n === 3 && hasBagItem);
+      bookGroup.visible = (n === 4 && hasBookItem);
       if (n !== 1 && flashLight.visible) { flashLight.visible = false; document.getElementById('q-btn').textContent = '🔦 Đèn pin [Q]: TẮT'; }
     }
     function toggleFlashlight() {
@@ -251,7 +261,7 @@
       if (id === 'torch') { currentTarget.done = true; currentTarget.mesh.visible = false; hasTorch = true; document.getElementById('s1-ic').textContent = '🔦'; selectSlot(1); bag.push(currentTarget); say('🕵️ THÁM TỬ NHÍ', 'Đã nhặt Đèn Pin vào ô 1! Bấm [Q] bật sáng.'); }
       else if (id === 'axe') { currentTarget.done = true; currentTarget.mesh.visible = false; hasAxe = true; document.getElementById('s2-ic').textContent = '🪓'; selectSlot(2); bag.push(currentTarget); say('🕵️ THÁM TỬ NHÍ', 'Đã nhặt Rìu vào ô 2! Bấm [2] cầm rìu chặt cây (5 nhát) & săn sói.'); }
       else if (id === 'bag_item') { currentTarget.done = true; currentTarget.mesh.visible = false; hasBagItem = true; document.getElementById('s3-ic').textContent = '🎒'; selectSlot(3); bag.push(currentTarget); say('🕵️ THÁM TỬ NHÍ', 'Đã nhặt Túi Đựng Đồ vào ô 3! Bấm [3] cầm túi.'); }
-      else if (id === 'book1') { currentTarget.done = true; currentTarget.mesh.visible = false; bag.push(currentTarget); say('📕 QUYỂN SỔ RÁCH', currentTarget.desc); }
+      else if (id === 'book1') { currentTarget.done = true; currentTarget.mesh.visible = false; hasBookItem = true; document.getElementById('s4-ic').textContent = '📕'; selectSlot(4); bag.push(currentTarget); say('📕 QUYỂN SỔ RÁCH', currentTarget.desc); }
       else if (id === 'start_door') { currentTarget.done = true; doorOpen = true; startDoor.position.x = -2.1; say('🌲 RỪNG 100KM', 'Cánh cửa mở! Đi thẳng hướng BẮC 2km tới Ngôi Nhà To!'); } else if (id === 'mansion_door') { currentTarget.done = true; mansionDoor.position.x = -3.6; say('🏛️ NGÔI NHÀ TO', 'Cánh cửa lớn bật mở! Bên trong là Két sắt, Thùng gỗ và Lồng sắt giam cậu bé!'); }
       else if (id === 'log_drop') { if (!hasBagItem) return say('🕵️ THÁM TỬ NHÍ', 'Cần nhặt Túi Đựng Đồ trên bàn gỗ ở nhà khởi đầu trước!'); currentTarget.obj.picked = true; currentTarget.obj.mesh.visible = false; woodBag++; say('🪵 NHẶT GỖ', 'Đã bỏ 1 thanh gỗ tròn vào túi (' + woodBag + '/50).'); updateQuest(); }
       else if (id === 'bin') { if (woodBag <= 0) return say('🪵 THÙNG GỖ', 'Chưa có gỗ trong túi!'); woodInBin = Math.min(50, woodInBin + woodBag); woodBag = 0; say('🪵 THÙNG GỖ', 'Đã nộp gỗ (' + woodInBin + '/50).'); }
@@ -310,7 +320,7 @@
       if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Tab'].includes(e.code)) e.preventDefault();
       if (e.code === 'Tab') { for (const k in keys) keys[k] = false; openBag(); return; }
       keys[e.code] = true;
-      if (e.code === 'Digit1') selectSlot(1); if (e.code === 'Digit2') selectSlot(2); if (e.code === 'Digit3') selectSlot(3);
+      if (e.code === 'Digit1') selectSlot(1); if (e.code === 'Digit2') selectSlot(2); if (e.code === 'Digit3') selectSlot(3); if (e.code === 'Digit4') selectSlot(4);
       if (e.code === 'KeyQ') toggleFlashlight(); if (e.code === 'KeyE') triggerInteract(); if (e.code === 'KeyF') swingWeapon();
       if (e.code === 'Space' && grounded) { vy = 0.16; grounded = false; }
     });
@@ -405,6 +415,7 @@
   </script>
 </body>
 </html>
+
 
 
 
