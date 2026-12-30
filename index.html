@@ -133,6 +133,47 @@
       axeGroup.visible = (n === 2 && (hasAxe || hasSword2));
       bagGroup.visible = (n === 3 && hasBagItem);
       if (n !== 1 && flashLight.visible) { flashLight.visible = false; document.getElementById('q-btn').textContent = '🔦 Đèn pin [Q]: TẮT'; }
+
+        const ground = new THREE.Mesh(new THREE.PlaneGeometry(800, 1200), new THREE.MeshStandardMaterial({ color: 0x13381e, roughness: 0.95 }));
+    ground.rotation.x = -Math.PI / 2; ground.position.set(0, -0.01, -300); scene.add(ground);
+
+    function box3D(parent, x, y, z, w, h, d, color) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color, roughness: 0.85 }));
+      m.position.set(x, y, z); parent.add(m); return m;
+    }
+    function lowTable(parent, x, z) {
+      box3D(parent, x, 0.74, z, 2.0, 0.08, 1.0, 0x854d0e);
+      [[-0.85,-0.38],[0.85,-0.38],[-0.85,0.38],[0.85,0.38]].forEach(p => box3D(parent, x+p[0], 0.37, z+p[1], 0.09, 0.74, 0.09, 0x5c3419));
+    }
+
+    const ch1Group = new THREE.Group(); scene.add(ch1Group);
+    box3D(ch1Group, 0, 0.03, 1.5, 8, 0.06, 7, 0x5c3419);
+    box3D(ch1Group, 0, 3.6, 1.5, 8.2, 0.15, 7.2, 0x4a2810);
+    box3D(ch1Group, -4, 1.8, 1.5, 0.25, 3.6, 7, 0x4a2810);
+    box3D(ch1Group, 4, 1.8, 1.5, 0.25, 3.6, 7, 0x4a2810);
+    box3D(ch1Group, 0, 1.8, 5, 8, 3.6, 0.25, 0x4a2810);
+    box3D(ch1Group, -2.5, 1.8, -2, 3, 3.6, 0.25, 0x4a2810);
+    box3D(ch1Group, 2.5, 1.8, -2, 3, 3.6, 0.25, 0x4a2810);
+    const startDoor = box3D(ch1Group, 0, 1.55, -2, 2.0, 3.1, 0.18, 0x78350f);
+    lowTable(ch1Group, -2.2, 2.0);
+
+    const chopTrees = [];
+    function spawnTree(x, z) {
+      const g = new THREE.Group();
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 2.2, 8), new THREE.MeshStandardMaterial({ color: 0x5c3419 }));
+      trunk.position.y = 1.1; g.add(trunk);
+      [2.5, 3.8, 5.0].forEach((py, idx) => {
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(1.6 - idx * 0.32, 2.2, 8), new THREE.MeshStandardMaterial({ color: 0x15803d }));
+        cone.position.y = py; g.add(cone);
+      });
+      g.position.set(x, 0, z); ch1Group.add(g);
+      chopTrees.push({ mesh: g, hits: 0, chopped: false });
+    }
+    for (let i = 0; i < 180; i++) {
+      const tx = (Math.random() - 0.5) * 180;
+      const tz = -8 - Math.random() * 340;
+      if (Math.abs(tx) < 5.5 && tz > -118 && tz < -88) continue;
+      spawnTree(tx, tz);
     }
 
     // 3. NGÔI NHÀ TO CÁCH 2KM (z = -100, tương đương 100 đơn vị × 20m = 2.000m = 2km)
@@ -311,6 +352,7 @@
   </script>
 </body>
 </html>
+
 
 
 
