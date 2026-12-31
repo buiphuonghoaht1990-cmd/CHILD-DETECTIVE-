@@ -53,7 +53,7 @@
   </div>
   <div class="modal" id="bag-modal"><div class="card-box"><div style="display:flex;justify-content:space-between"><b style="color:#fbbf24">🎒 BALO MANH MỐI</b><button class="mini-btn" onclick="closeModal('bag-modal')">✕ Đóng</button></div><div id="bag-items" style="margin:12px 0;display:grid;grid-template-columns:1fr 1fr;gap:8px"></div><div id="bag-detail" style="background:#1e293b;padding:10px;border-radius:8px;font-size:13px">Bấm vào vật phẩm để xem.</div></div></div>
   <div class="modal" id="puzzle-modal"><div class="card-box"><b style="color:#fbbf24" id="pz-title">🔐 NHẬP MÃ</b><p id="pz-desc" style="font-size:13px;color:#cbd5e1;margin:8px 0"></p><div id="pz-body"></div><button class="mini-btn" style="margin-top:10px" onclick="closeModal('puzzle-modal')">Đóng</button></div></div>
-  <script src="https://cdnjs.https://cloudflare.com"></script>
+  <script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
   <script>
     const scene = new THREE.Scene(); scene.background = new THREE.Color(0x050a12); scene.fog = new THREE.FogExp2(0x050a12, 0.015);
     const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 220); camera.position.set(0, 1.65, 3);
@@ -369,8 +369,24 @@
     const savedU = localStorage.getItem('ttn_last_user'); if (savedU && document.getElementById('player-name')) { document.getElementById('player-name').value = savedU; checkSaveSlot(); }
     requestAnimationFrame(animate);
   </script>
+  <script>
+    function startNewGame() {
+      var u = (document.getElementById('player-name')?.value || 'NguoiChoi1').trim();
+      localStorage.setItem('ttn_last_user', u);
+      localStorage.removeItem('ttn_server_' + u.toLowerCase());
+      document.getElementById('overlay').style.display = 'none';
+      if (typeof updateQuest === 'function') updateQuest();
+      try { document.querySelector('canvas')?.requestPointerLock(); } catch(e) {}
+    }
+    function checkSaveSlot() {
+      var u = (document.getElementById('player-name')?.value || '').trim().toLowerCase();
+      var btn = document.getElementById('cont-btn');
+      if (btn) btn.style.display = (u && localStorage.getItem('ttn_server_' + u)) ? 'inline-block' : 'none';
+    }
+  </script>
 </body>
 </html>
+
 
 
 
