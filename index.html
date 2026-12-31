@@ -95,8 +95,54 @@
 
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(800, 1200), new THREE.MeshStandardMaterial({ color: 0x13381e, roughness: 0.95 }));
     ground.rotation.x = -Math.PI / 2; ground.position.set(0, -0.01, -300); scene.add(ground);
+    // Nâng cấp đồ họa: Đổ bóng thật (PCFSoftShadowMap), Bầu trời 1.500 ngôi sao, Mặt trăng tròn & Vân gỗ/Cỏ tự nhiên
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
 
-    function box3D(p, x, y, z, w, h, d, c) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: c, roughness: 0.85 })); m.position.set(x, y, z); p.add(m); return m; }
+    moon.castShadow = true;
+    moon.shadow.mapSize.width = 2048;
+    moon.shadow.mapSize.height = 2048;
+    moon.shadow.camera.near = 1;
+    moon.shadow.camera.far = 250;
+    const dCam = 70;
+    moon.shadow.camera.left = -dCam; moon.shadow.camera.right = dCam;
+    moon.shadow.camera.top = dCam; moon.shadow.camera.bottom = -dCam;
+
+    flashLight.castShadow = true;
+    flashLight.shadow.mapSize.width = 1024;
+    flashLight.shadow.mapSize.height = 1024;
+
+    // Tạo mặt trăng tròn phát sáng & 1.500 ngôi sao trên bầu trời đêm
+    const moonDisc = new THREE.Mesh(new THREE.SphereGeometry(7, 24, 24), new THREE.MeshBasicMaterial({ color: 0xe0f2fe }));
+    moonDisc.position.set(45, 95, -160);
+    scene.add(moonDisc);
+
+    const starGeo = new THREE.BufferGeometry();
+    const starPos = new Float32Array(1500 * 3);
+    for (let i = 0; i < 1500 * 3; i += 3) {
+      starPos[i] = (Math.random() - 0.5) * 600;
+      starPos[i + 1] = 25 + Math.random() * 140;
+      starPos[i + 2] = (Math.random() - 0.5) * 800 - 150;
+    }
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+    scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.65 })));
+
+    // Tạo vân cỏ & vân gỗ tự nhiên bằng Canvas Texture
+    function makeTex(c1, c2) {
+      const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64;
+      const ctx = cv.getContext('2d'); ctx.fillStyle = c1; ctx.fillRect(0, 0, 64, 64);
+      ctx.fillStyle = c2;
+      for (let i = 0; i < 90; i++) ctx.fillRect(Math.random() * 64, Math.random() * 64, 2, 5);
+      const tx = new THREE.CanvasTexture(cv); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(60, 90);
+      return tx;
+    }
+    ground.material.map = makeTex('#143d22', '#0b2614');
+    ground.material.needsUpdate = true;
+    ground.receiveShadow = true;
+
+    function box3D(p, x, y, z, w, h, d, c) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: c, roughness: 0.85 })); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; p.add(m); return m; }
     function lowTable(p, x, z) { box3D(p, x, 0.74, z, 2.2, 0.08, 1.0, 0x854d0e); [[-0.95,-0.38],[0.95,-0.38],[-0.95,0.38],[0.95,0.38]].forEach(pt => box3D(p, x+pt[0], 0.37, z+pt[1], 0.09, 0.74, 0.09, 0x5c3419)); }
 
     const ch1Group = new THREE.Group(); scene.add(ch1Group);
@@ -110,8 +156,8 @@
       const tx = (Math.random() - 0.5) * 180, tz = -8 - Math.random() * 340;
       if (Math.abs(tx) < 13 && tz > -120 && tz < -95) continue;
       const g = new THREE.Group();
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 2.2, 8), new THREE.MeshStandardMaterial({ color: 0x5c3419 })); trunk.position.y = 1.1; g.add(trunk);
-      [2.5, 3.8, 5.0].forEach((py, idx) => { const cone = new THREE.Mesh(new THREE.ConeGeometry(1.6 - idx * 0.32, 2.2, 8), new THREE.MeshStandardMaterial({ color: 0x15803d })); cone.position.y = py; g.add(cone); });
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 2.2, 8), new THREE.MeshStandardMaterial({ color: 0x5c3419 })); trunk.position.y = 1.1; trunk.castShadow = true; trunk.receiveShadow = true; g.add(trunk);
+      [2.5, 3.8, 5.0].forEach((py, idx) => { const cone = new THREE.Mesh(new THREE.ConeGeometry(1.6 - idx * 0.32, 2.2, 8), new THREE.MeshStandardMaterial({ color: 0x15803d })); cone.position.y = py; cone.castShadow = true; cone.receiveShadow = true; g.add(cone); });
       g.position.set(tx, 0, tz); ch1Group.add(g); chopTrees.push({ mesh: g, hits: 0, chopped: false });
     }
 
@@ -189,7 +235,7 @@
     const copNpc = makeHuman3D(ch1Group, 0x1d4ed8, 0x172554, true); copNpc.position.set(0, 0, -350);
     let guards = [];
 
-    function makeProp(p, x, y, z, w, h, d, c) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.25 })); m.position.set(x, y, z); p.add(m); return m; }
+    function makeProp(p, x, y, z, w, h, d, c) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.25 })); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; p.add(m); return m; }
     const items = [
       { id: 'torch', name: '🔦 Đèn Pin', desc: 'Bấm phím [1] chọn Đèn Pin, bấm [Q] bật sáng.', label: '🔦 [E] Nhặt Đèn Pin trên bàn', mesh: makeProp(ch1Group, -2.9, 0.84, 2.0, 0.12, 0.1, 0.3, 0xfbbf24), done: false, ch: 1 },
       { id: 'axe', name: '🪓 Rìu Chặt Gỗ', desc: 'Bấm phím [2] cầm Rìu chặt cây (5 nhát = 5 thanh gỗ tròn) & săn sói.', label: '🪓 [E] Nhặt Rìu trên bàn', mesh: makeProp(ch1Group, -2.4, 0.84, 2.0, 0.15, 0.1, 0.55, 0x94a3b8), done: false, ch: 1 },
@@ -428,5 +474,6 @@
   </script>
 </body>
 </html>
+
 
 
