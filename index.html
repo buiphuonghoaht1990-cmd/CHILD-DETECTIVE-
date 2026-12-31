@@ -26,6 +26,7 @@
 </head>
 <body>
   <div id="crosshair"></div>
+  <div id="dizzy-fx" style="position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 90px rgba(220,38,38,0);transition:box-shadow 0.3s;z-index:15"></div>
   <div id="eyelid-top" style="position:fixed;top:0;left:0;width:100vw;height:0vh;background:#000;z-index:45;pointer-events:none;transition:height 0.4s"></div>
   <div id="eyelid-bot" style="position:fixed;bottom:0;left:0;width:100vw;height:0vh;background:#000;z-index:45;pointer-events:none;transition:height 0.4s"></div>
   <div id="hud-left">
@@ -272,6 +273,17 @@
 
     function say(w, t) { document.getElementById('dlg-speaker').textContent = w; document.getElementById('dlg-text').textContent = t; }
     window.toggleAudio = function() { audioOn = !audioOn; document.getElementById('snd-btn').textContent = audioOn ? '🔊 Âm thanh: BẬT' : '🔇 Âm thanh: TẮT'; };
+        function spawnBloodOnGrass(x, z) {
+      for (let i = 0; i < 7; i++) {
+        const drop = new THREE.Mesh(
+          new THREE.CircleGeometry(0.12 + Math.random() * 0.22, 8),
+          new THREE.MeshBasicMaterial({ color: 0x991b1b })
+        );
+        drop.rotation.x = -Math.PI / 2;
+        drop.position.set(x + (Math.random() - 0.5) * 1.6, 0.015, z + (Math.random() - 0.5) * 1.6);
+        ch1Group.add(drop);
+      }
+    }
     function playSfx(freq, dur, type) { if (!audioOn) return; try { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = type || 'sine'; o.frequency.value = freq; g.gain.setValueAtTime(0.08, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur); o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur); } catch(e) {} }
 
     function getSaveKey() { const r = (document.getElementById('player-name')?.value || localStorage.getItem('ttn_last_user') || 'MacDinh').trim().toLowerCase(); return 'ttn_server_' + (r || 'macdinh'); }
@@ -450,7 +462,9 @@
         if (cutscene === 65) say('💥 BỐP!!', 'Một bóng đen lao ra đánh ngất cậu...');
         if (cutscene === 0) { if (document.pointerLockElement) document.exitPointerLock(); const ov = document.getElementById('overlay'); ov.style.display = 'flex'; ov.innerHTML = '<h1 style="color:#ef4444">😵 CẬU ĐÃ BỊ ĐÁNH NGẤT GIỮA RỪNG SÂU!</h1><p style="margin:10px 0;color:#38bdf8">🔒 Chương 3 & 4: Sắp ra mắt!</p><button class="menu-btn" onclick="location.reload()">🔄 CHƠI LẠI</button>'; }
       } else if (document.getElementById('overlay').style.display === 'none') {
-        const sprint = (keys['ShiftLeft'] || keys['ShiftRight']), step = (sprint ? 9.0 : 4.5) * dt;
+                const isDizzy = (hp > 0 && hp < 40);
+        const speedMult = isDizzy ? 0.5 : 1.0;
+        const sprint = (keys['ShiftLeft'] || keys['ShiftRight']), step = (sprint ? 9.0 : 4.5) * speedMult * dt;
         const fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)), rgt = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
         let mv = false;
         if (keys['KeyW']) { camera.position.addScaledVector(fwd, step); mv = true; } if (keys['KeyS']) { camera.position.addScaledVector(fwd, -step); mv = true; }
@@ -500,12 +514,21 @@
               const ang = Math.atan2(camera.position.x - w.mesh.position.x, camera.position.z - w.mesh.position.z); w.mesh.rotation.y = ang;
               const nx = w.mesh.position.x + Math.sin(ang) * 6.5 * dt, nz = w.mesh.position.z + Math.cos(ang) * 6.5 * dt;
               if (dUnits > 1.6 && !(nz > -3.2 && nz < 6.0 && Math.abs(nx) < 5.0) && !(nz > bigHouseZ - 18 && nz < bigHouseZ + 2.2 && Math.abs(nx) < 12.0)) { w.mesh.position.x = nx; w.mesh.position.z = nz; }
-              if (dUnits <= 2.3 && biteCooldown <= 0) { biteCooldown = 1.1; playSfx(110, 0.25, 'sawtooth'); healTimer = 0; hp = Math.max(0, hp - 15); document.getElementById('hp-bar').style.width = hp + '%'; document.getElementById('hp-txt').textContent = hp + '%'; say('🕵️ THÁM TỬ NHÍ', 'Á! Đau quá... con sói này hung dữ thật!'); if (hp <= 0) { if (document.pointerLockElement) document.exitPointerLock(); const ov = document.getElementById('overlay'); ov.style.display = 'flex'; ov.innerHTML = '<h1 style="color:#ef4444">💀 BẠN ĐÃ BỊ SÓI CẮN GỤC!</h1><button class="menu-btn" onclick="location.reload()">🔄 CHƠI LẠI</button>'; } }
+              if (dUnits <= 2.3 && biteCooldown <= 0) { biteCooldown = 1.1; playSfx(110, 0.25, 'sawtooth'); healTimer = 0; hp = Math.max(0, hp - 15); spawnBloodOnGrass(camera.position.x, camera.position.z); document.getElementById('hp-bar').style.width = hp + '%'; document.getElementById('hp-txt').textContent = hp + '%'; say('🕵️ THÁM TỬ NHÍ', 'Á! Đau quá... con sói này hung dữ thật!'); if (hp <= 0) { if (document.pointerLockElement) document.exitPointerLock(); const ov = document.getElementById('overlay'); ov.style.display = 'flex'; ov.innerHTML = '<h1 style="color:#ef4444">💀 BẠN ĐÃ BỊ SÓI CẮN GỤC!</h1><button class="menu-btn" onclick="location.reload()">🔄 CHƠI LẠI</button>'; } }
             } else { w.timer -= dt; if (w.timer <= 0) { w.wanderAng = Math.random() * Math.PI * 2; w.timer = 2 + Math.random() * 3; } const nx = w.mesh.position.x + Math.sin(w.wanderAng) * 2.0 * dt, nz = w.mesh.position.z + Math.cos(w.wanderAng) * 2.0 * dt; if (!(nz > -3.2 && nz < 6.0 && Math.abs(nx) < 5.0) && !(nz > bigHouseZ - 18 && nz < bigHouseZ + 2.2 && Math.abs(nx) < 12.0)) { w.mesh.rotation.y = w.wanderAng; w.mesh.position.x = nx; w.mesh.position.z = nz; } else w.wanderAng += Math.PI; }
           });
         }
         if (kidRescued) kidNpc.position.set(camera.position.x + 1.0, 0, camera.position.z + 1.0);
-        if (mv) walkBob += sprint ? 0.22 : 0.13;
+        if (mv) walkBob += (sprint ? 0.22 : 0.13) * speedMult;
+                const dfx = document.getElementById('dizzy-fx');
+        if (hp > 0 && hp < 40) {
+          const pulse = 0.45 + Math.sin(now * 0.008) * 0.25;
+          if (dfx) dfx.style.boxShadow = 'inset 0 0 110px rgba(220, 38, 38, ' + pulse.toFixed(2) + ')';
+          camera.rotation.z = Math.sin(now * 0.0045) * 0.085;
+        } else {
+          if (dfx) dfx.style.boxShadow = 'inset 0 0 90px rgba(220, 38, 38, 0)';
+          camera.rotation.z = 0;
+        }
       }
       if (handSwing > 0) { handGroup.rotation.x = -Math.sin(handSwing * Math.PI) * 0.65; handSwing = Math.max(0, handSwing - 0.06); }
       handGroup.position.y = Math.sin(walkBob * 2) * 0.02; if (arrowMarker.visible) arrowMarker.position.y = 3.4 + Math.sin(now * 0.006) * 0.25;
@@ -522,6 +545,7 @@
   </script>
 </body>
 </html>
+
 
 
 
