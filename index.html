@@ -26,6 +26,8 @@
 </head>
 <body>
   <div id="crosshair"></div>
+  <div id="eyelid-top" style="position:fixed;top:0;left:0;width:100vw;height:0vh;background:#000;z-index:45;pointer-events:none;transition:height 0.4s"></div>
+  <div id="eyelid-bot" style="position:fixed;bottom:0;left:0;width:100vw;height:0vh;background:#000;z-index:45;pointer-events:none;transition:height 0.4s"></div>
   <div id="hud-left">
     <b>🎮 Điều khiển:</b><br>• <b>W A S D</b>: Đi | <b>Shift</b>: Chạy | <b>Space</b>: Nhảy<br>• <b>1-4</b>: Đổi đồ | <b>Q</b>: Đèn Pin | <b>E</b>: Mở/Nhặt | <b>F/Chuột</b>: Chặt/Đánh<br>
         <button class="mini-btn" onclick="openBag()">🎒 Balo [Tab]</button>
@@ -252,6 +254,16 @@
       { id: 'book2', name: '📘 Sổ Đức Vua', desc: 'Người Con Trai đã giết Đức Vua! Viết tội trạng lên giấy ở bàn bên kia.', label: '📘 [E] Đọc Sổ Bí Mật Đức Vua', mesh: makeProp(ch2Group, -3.5, 2.9, -21, 0.38, 0.07, 0.48, 0x38bdf8), done: false, ch: 2 },
       { id: 'paper2', label: '✍️ [E] Viết tội Người Con Trai lên tờ giấy', mesh: makeProp(ch2Group, 3.5, 2.9, -21, 0.42, 0.05, 0.32, 0xf8fafc), done: false, ch: 2 }
     ];
+        let introTimer = 0;
+    function playIntroCutscene() {
+      introTimer = 260;
+      camera.position.set(-1.3, 0.45, 2.5);
+      yaw = 0.65; pitch = -0.35;
+      camera.rotation.order = 'YXZ'; camera.rotation.y = yaw; camera.rotation.x = pitch;
+      document.getElementById('eyelid-top').style.height = '50vh';
+      document.getElementById('eyelid-bot').style.height = '50vh';
+      say('🕵️ THÁM TỬ NHÍ', 'Ưm... đầu mình đau quá...');
+    }
     let chapter = 1, activeSlot = 1, hasTorch = false, hasAxe = false, hasBagItem = false, hasBookItem = false, doorOpen = false, mansionOpen = false;
     let woodBag = 0, woodInBin = 0, wolvesCarried = 0, wolvesTurnedIn = 0, foundLetter = false, has3Keys = false, kidRescued = false;
     let hasSword2 = false, guardsKilled = 0, hp = 100, biteCooldown = 0, healTimer = 0, currentTarget = null, handSwing = 0, walkBob = 0, cutscene = 0, bag = [];
@@ -290,7 +302,7 @@
     window.startNewGame = function() {
       const u = (document.getElementById('player-name')?.value || 'NguoiChoi1').trim();
       localStorage.setItem('ttn_last_user', u); localStorage.removeItem(getSaveKey());
-      document.getElementById('overlay').style.display = 'none'; updateQuest(); playSfx(520, 0.2);
+      document.getElementById('overlay').style.display = 'none'; updateQuest(); playSfx(520, 0.2); playIntroCutscene();
       try { renderer.domElement.requestPointerLock(); } catch(e) {}
     };
     window.continueGame = function() {
@@ -312,6 +324,12 @@
 
     window.openBag = function() { if (document.pointerLockElement) document.exitPointerLock(); document.getElementById('bag-items').innerHTML = bag.map((b, i) => '<div style="background:#1e293b;padding:8px;border-radius:8px;cursor:pointer" onclick="document.getElementById(\'bag-detail\').textContent=bag[' + i + '].desc"><b>' + b.name + '</b></div>').join('') || 'Balo trống.'; document.getElementById('bag-modal').style.display = 'flex'; };
     window.closeModal = function(id) { document.getElementById(id).style.display = 'none'; try { renderer.domElement.requestPointerLock(); } catch(e) {} };
+        window.finishChapter1Sign = function() {
+      const signer = document.getElementById('pz-in').value.trim() || 'Thám Tử Nhí';
+      closeModal('puzzle-modal');
+      say('👮‍♂️ CẢNH SÁT', 'Cảm ơn ' + signer + ' đã ký xác nhận! Cậu bé an toàn rồi... KHOAN ĐÃ, COI CHỪNG PHÍA SAU!!');
+      setTimeout(() => { chapter = 2; ch1Group.visible = false; ch2Group.visible = true; camera.position.set(0, 1.65, -1); guards = [-5,-2,1,4,7].map(gx => ({ mesh: makeHuman3D(ch2Group, 0x991b1b, 0x0f172a, false), x: gx, z: -8, hp: 100 })); guards.forEach(g => g.mesh.position.set(g.x, 0, g.z)); say('⛓️ CHƯƠNG 2', 'Cậu bị đánh ngất đưa xuống ngục tù! Hạ 5 lính ngục & điều tra cái chết Đức Vua!'); updateQuest(); }, 2500);
+    };
     window.checkSafe1 = function() { if (document.getElementById('pz-in').value.trim() === secretCode) { closeModal('puzzle-modal'); has3Keys = true; items.find(x => x.id === 'safe').done = true; say('🕵️ THÁM TỬ NHÍ', 'Két sắt mở! Đã lấy 3 mảnh khóa — mau mở lồng cứu cậu bé!'); updateQuest(); } else alert('❌ Sai mật mã!'); };
     window.submitCrime2 = function() { if (document.getElementById('pz-in').value.toLowerCase().includes('con trai')) { closeModal('puzzle-modal'); cutscene = 360; say('🌲 RỪNG SÂU', 'Cậu chạy bạt mạng vào rừng sâu...'); } else alert('❌ Ghi rõ: Người con trai đã giết Đức Vua.'); };
     window.triggerInteract = function() {
@@ -397,7 +415,37 @@
         if (healTimer >= 30) { healTimer = 0; hp = Math.min(100, hp + 10); document.getElementById('hp-bar').style.width = hp + '%'; document.getElementById('hp-txt').textContent = hp + '%'; say('💚 HỒI MÁU', 'An toàn 30s! Đã hồi +10 HP.'); }
       } else if (hp >= 100) healTimer = 0;
 
-      if (cutscene > 0) {
+            if (introTimer > 0) {
+        introTimer--;
+        const topLid = document.getElementById('eyelid-top'), botLid = document.getElementById('eyelid-bot');
+        if (introTimer === 230) { topLid.style.height = '22vh'; botLid.style.height = '22vh'; }
+        else if (introTimer === 200) { topLid.style.height = '45vh'; botLid.style.height = '45vh'; }
+        else if (introTimer === 170) { topLid.style.height = '0vh'; botLid.style.height = '0vh'; say('🕵️ THÁM TỬ NHÍ', 'Mình đang nằm trên sàn gỗ... phải đứng dậy xem sao!'); }
+        if (introTimer <= 170 && introTimer > 95) {
+          camera.position.y = Math.min(1.65, camera.position.y + 0.016);
+          pitch = Math.min(-0.42, pitch + 0.005);
+          camera.rotation.x = pitch;
+        }
+        if (introTimer === 95) {
+          say('🕵️ THÁM TỬ NHÍ', 'Trên bàn có một tờ giấy ghi chú... để mình cúi xuống nhặt lên đọc!');
+        }
+        if (introTimer <= 95 && introTimer > 45) {
+          camera.position.y = Math.max(1.15, camera.position.y - 0.01);
+          pitch = Math.max(-0.65, pitch - 0.005);
+          camera.rotation.x = pitch;
+          handSwing = 0.6;
+        }
+        if (introTimer === 45) {
+          const bk = items.find(x => x.id === 'book1');
+          if (bk && !bk.done) { bk.done = true; bk.mesh.visible = false; hasBookItem = true; document.getElementById('s4-ic').textContent = '📕'; selectSlot(4); bag.push(bk); }
+          say('📜 TỜ GIẤY TRÊN BÀN', '"Hãy đi thẳng về hướng BẮC 2km tới Ngôi Nhà To giải cứu cậu bé, sau đó dẫn em chạy tiếp 5km về phía BẮC gặp Cảnh sát!"');
+        }
+        if (introTimer <= 45) {
+          camera.position.y = Math.min(1.65, camera.position.y + 0.012);
+          pitch = Math.min(0, pitch + 0.014);
+          camera.rotation.x = pitch;
+        }
+      } else if (cutscene > 0) {
         cutscene--; camera.position.z -= 2.0 * dt; walkBob += 0.25;
         if (cutscene === 65) say('💥 BỐP!!', 'Một bóng đen lao ra đánh ngất cậu...');
         if (cutscene === 0) { if (document.pointerLockElement) document.exitPointerLock(); const ov = document.getElementById('overlay'); ov.style.display = 'flex'; ov.innerHTML = '<h1 style="color:#ef4444">😵 CẬU ĐÃ BỊ ĐÁNH NGẤT GIỮA RỪNG SÂU!</h1><p style="margin:10px 0;color:#38bdf8">🔒 Chương 3 & 4: Sắp ra mắt!</p><button class="menu-btn" onclick="location.reload()">🔄 CHƠI LẠI</button>'; }
@@ -452,7 +500,7 @@
               const ang = Math.atan2(camera.position.x - w.mesh.position.x, camera.position.z - w.mesh.position.z); w.mesh.rotation.y = ang;
               const nx = w.mesh.position.x + Math.sin(ang) * 6.5 * dt, nz = w.mesh.position.z + Math.cos(ang) * 6.5 * dt;
               if (dUnits > 1.6 && !(nz > -3.2 && nz < 6.0 && Math.abs(nx) < 5.0) && !(nz > bigHouseZ - 18 && nz < bigHouseZ + 2.2 && Math.abs(nx) < 12.0)) { w.mesh.position.x = nx; w.mesh.position.z = nz; }
-              if (dUnits <= 2.3 && biteCooldown <= 0) { biteCooldown = 1.1; playSfx(110, 0.25, 'sawtooth'); healTimer = 0; hp = Math.max(0, hp - 15); document.getElementById('hp-bar').style.width = hp + '%'; document.getElementById('hp-txt').textContent = hp + '%'; say('🐺 SÓI TẤN CÔNG!', 'Sói cắn mất 15 HP! Bấm [2] cầm rìu đánh trả!'); if (hp <= 0) { if (document.pointerLockElement) document.exitPointerLock(); const ov = document.getElementById('overlay'); ov.style.display = 'flex'; ov.innerHTML = '<h1 style="color:#ef4444">💀 BẠN ĐÃ BỊ SÓI CẮN GỤC!</h1><button class="menu-btn" onclick="location.reload()">🔄 CHƠI LẠI</button>'; } }
+              if (dUnits <= 2.3 && biteCooldown <= 0) { biteCooldown = 1.1; playSfx(110, 0.25, 'sawtooth'); healTimer = 0; hp = Math.max(0, hp - 15); document.getElementById('hp-bar').style.width = hp + '%'; document.getElementById('hp-txt').textContent = hp + '%'; say('🕵️ THÁM TỬ NHÍ', 'Á! Đau quá... con sói này hung dữ thật!'); if (hp <= 0) { if (document.pointerLockElement) document.exitPointerLock(); const ov = document.getElementById('overlay'); ov.style.display = 'flex'; ov.innerHTML = '<h1 style="color:#ef4444">💀 BẠN ĐÃ BỊ SÓI CẮN GỤC!</h1><button class="menu-btn" onclick="location.reload()">🔄 CHƠI LẠI</button>'; } }
             } else { w.timer -= dt; if (w.timer <= 0) { w.wanderAng = Math.random() * Math.PI * 2; w.timer = 2 + Math.random() * 3; } const nx = w.mesh.position.x + Math.sin(w.wanderAng) * 2.0 * dt, nz = w.mesh.position.z + Math.cos(w.wanderAng) * 2.0 * dt; if (!(nz > -3.2 && nz < 6.0 && Math.abs(nx) < 5.0) && !(nz > bigHouseZ - 18 && nz < bigHouseZ + 2.2 && Math.abs(nx) < 12.0)) { w.mesh.rotation.y = w.wanderAng; w.mesh.position.x = nx; w.mesh.position.z = nz; } else w.wanderAng += Math.PI; }
           });
         }
@@ -474,6 +522,7 @@
   </script>
 </body>
 </html>
+
 
 
 
