@@ -44,16 +44,16 @@
     <div id="slot-4" class="slot" onclick="selectSlot(4)"><b>4</b><span id="s4-ic">❌</span></div>
   </div>
   <div id="dialog-box"><div id="dlg-speaker">🕵️ THÁM TỬ NHÍ</div><div id="dlg-text">Mình tỉnh dậy trong căn nhà gỗ nhỏ. Trên bàn thấp có 4 món đồ: Đèn pin, Rìu, Túi đựng đồ và Quyển sổ rách...</div></div>
-    <div class="modal" id="overlay" style="display:flex">
+      <div class="modal" id="overlay" style="display:flex;z-index:999">
     <h1 style="font-size:30px;color:#fbbf24;margin-bottom:8px">🕵️ THÁM TỬ NHÍ 3D: ĐẠI NGÀN 100KM</h1>
-    <p style="color:#cbd5e1;font-size:13.5px;margin-bottom:10px">Nhập tên của bạn để tạo <b>Server Lưu Trữ Riêng</b> (tự động sao lưu khi thoát đột ngột):</p>
+    <p style="color:#cbd5e1;font-size:13.5px;margin-bottom:10px">Nhập tên của bạn để tạo <b>Server Lưu Trữ Riêng</b>:</p>
     <input id="player-name" placeholder="Tên người chơi (VD: MinhNhat)..." style="width:260px;padding:10px 14px;border-radius:99px;border:1.5px solid #38bdf8;background:#0f172a;color:#fff;text-align:center;font-size:14px;outline:none" oninput="checkSaveSlot()" />
-    <button class="menu-btn" id="cont-btn" style="display:none;background:linear-gradient(90deg,#16a34a,#22c55e);color:#fff" onclick="continueGame()">⏯️ CHƠI TIẾP TIẾN TRÌNH CŨ</button>
-    <button class="menu-btn" onclick="startNewGame()">▶️ BẮT ĐẦU TRÒ CHƠI MỚI</button>
+    <button type="button" class="menu-btn" id="cont-btn" style="display:none;background:linear-gradient(90deg,#16a34a,#22c55e);color:#fff" onclick="continueGame()">⏯️ CHƠI TIẾP TIẾN TRÌNH CŨ</button>
+    <button type="button" class="menu-btn" onclick="startNewGame()">▶️ BẮT ĐẦU TRÒ CHƠI MỚI</button>
   </div>
   <div class="modal" id="bag-modal"><div class="card-box"><div style="display:flex;justify-content:space-between"><b style="color:#fbbf24">🎒 BALO MANH MỐI</b><button class="mini-btn" onclick="closeModal('bag-modal')">✕ Đóng</button></div><div id="bag-items" style="margin:12px 0;display:grid;grid-template-columns:1fr 1fr;gap:8px"></div><div id="bag-detail" style="background:#1e293b;padding:10px;border-radius:8px;font-size:13px">Bấm vào vật phẩm để xem.</div></div></div>
   <div class="modal" id="puzzle-modal"><div class="card-box"><b style="color:#fbbf24" id="pz-title">🔐 NHẬP MÃ</b><p id="pz-desc" style="font-size:13px;color:#cbd5e1;margin:8px 0"></p><div id="pz-body"></div><button class="mini-btn" style="margin-top:10px" onclick="closeModal('puzzle-modal')">Đóng</button></div></div>
-  <script src="three.min.js"></script>
+  <script src="https://cdnjs.https://cloudflare.com"></script>
   <script>
     const scene = new THREE.Scene(); scene.background = new THREE.Color(0x050a12); scene.fog = new THREE.FogExp2(0x050a12, 0.015);
     const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 220); camera.position.set(0, 1.65, 3);
@@ -371,6 +371,7 @@
   </script>
 </body>
 </html>
+
 
 
 
