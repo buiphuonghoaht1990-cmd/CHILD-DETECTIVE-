@@ -140,6 +140,7 @@
     box3D(ch2Group, 0, 0.05, -10, 22, 0.1, 24, 0x334155);
     for (let s = 0; s < 6; s++) box3D(ch2Group, 0, 0.2 + s * 0.35, -14 - s * 0.8, 4.5, 0.35, 0.9, 0x64748b);
     box3D(ch2Group, 0, 2.1, -20, 14, 0.3, 6, 0x475569); lowTable(ch2Group, -3.5, -21); lowTable(ch2Group, 3.5, -21);
+    
     function makeHuman3D(p, s, pa, h) {
       const g = new THREE.Group(); box3D(g, -0.11, 0.33, 0, 0.16, 0.66, 0.16, pa); box3D(g, 0.11, 0.33, 0, 0.16, 0.66, 0.16, pa);
       box3D(g, 0, 0.98, 0, 0.44, 0.66, 0.22, s); box3D(g, -0.31, 0.98, 0, 0.14, 0.58, 0.14, s); box3D(g, 0.31, 0.98, 0, 0.14, 0.58, 0.14, s);
@@ -179,18 +180,30 @@
     let chapter = 1, activeSlot = 1, hasTorch = false, hasAxe = false, hasBagItem = false, hasBookItem = false, doorOpen = false, mansionOpen = false;
     let woodBag = 0, woodInBin = 0, wolvesCarried = 0, wolvesTurnedIn = 0, foundLetter = false, has3Keys = false, kidRescued = false;
     let hasSword2 = false, guardsKilled = 0, hp = 100, biteCooldown = 0, healTimer = 0, currentTarget = null, handSwing = 0, walkBob = 0, cutscene = 0, bag = [];
+    let audioCtx = null, audioOn = true;
     const droppedLogs = [];
 
     function say(w, t) { document.getElementById('dlg-speaker').textContent = w; document.getElementById('dlg-text').textContent = t; }
+    window.toggleAudio = function() { audioOn = !audioOn; document.getElementById('snd-btn').textContent = audioOn ? '🔊 Âm thanh: BẬT' : '🔇 Âm thanh: TẮT'; };
+    function playSfx(freq, dur, type) { if (!audioOn) return; try { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = type || 'sine'; o.frequency.value = freq; g.gain.setValueAtTime(0.08, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur); o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur); } catch(e) {} }
+
+    function getSaveKey() { const r = (document.getElementById('player-name')?.value || localStorage.getItem('ttn_last_user') || 'MacDinh').trim().toLowerCase(); return 'ttn_server_' + (r || 'macdinh'); }
+    window.checkSaveSlot = function() { const btn = document.getElementById('cont-btn'); if (btn) btn.style.display = localStorage.getItem(getSaveKey()) ? 'inline-block' : 'none'; };
+    function saveGameProgress() {
+      if (document.getElementById('overlay').style.display !== 'none') return;
+      const u = (document.getElementById('player-name')?.value || localStorage.getItem('ttn_last_user') || 'MacDinh').trim();
+      localStorage.setItem('ttn_last_user', u);
+      localStorage.setItem(getSaveKey(), JSON.stringify({ px: camera.position.x, py: camera.position.y, pz: camera.position.z, yaw, pitch, chapter, activeSlot, hasTorch, hasAxe, hasBagItem, hasBookItem, doorOpen, mansionOpen, woodBag, woodInBin, wolvesCarried, wolvesTurnedIn, foundLetter, has3Keys, kidRescued, hasSword2, guardsKilled, hp, doneIds: items.filter(i => i.done).map(i => i.id), doorStates }));
+    }
+    window.addEventListener('beforeunload', saveGameProgress); setInterval(saveGameProgress, 2500);
+    window.exitAndSave = function() { saveGameProgress(); if (document.pointerLockElement) document.exitPointerLock(); checkSaveSlot(); document.getElementById('overlay').style.display = 'flex'; };
+
     window.selectSlot = function(n) {
       activeSlot = n; [1, 2, 3, 4].forEach(i => { const el = document.getElementById('slot-' + i); if (el) el.style.borderColor = (i === n) ? '#fbbf24' : '#475569'; });
       torchGroup.visible = (n === 1 && hasTorch); axeGroup.visible = (n === 2 && (hasAxe || hasSword2)); bagGroup.visible = (n === 3 && hasBagItem); bookGroup.visible = (n === 4 && hasBookItem);
       if (n !== 1 && flashLight.visible) { flashLight.visible = false; document.getElementById('q-btn').textContent = '🔦 Đèn pin [Q]: TẮT'; }
     };
-    window.toggleFlashlight = function() {
-      if (!hasTorch) return say('🕵️ THÁM TỬ NHÍ', 'Chưa nhặt đèn pin trên bàn!'); if (activeSlot !== 1) selectSlot(1);
-      flashLight.visible = !flashLight.visible; document.getElementById('q-btn').textContent = flashLight.visible ? '🔦 Đèn pin [Q]: BẬT' : '🔦 Đèn pin [Q]: TẮT';
-    };
+    window.toggleFlashlight = function() { if (!hasTorch) return say('🕵️ THÁM TỬ NHÍ', 'Chưa nhặt đèn pin trên bàn!'); if (activeSlot !== 1) selectSlot(1); flashLight.visible = !flashLight.visible; document.getElementById('q-btn').textContent = flashLight.visible ? '🔦 Đèn pin [Q]: BẬT' : '🔦 Đèn pin [Q]: TẮT'; };
     function updateQuest() {
       const qc = document.getElementById('q-chap'), qt = document.getElementById('q-title'), ql = document.getElementById('q-list');
       if (chapter === 1) {
@@ -199,12 +212,33 @@
       } else { qc.textContent = 'CHƯƠNG 2 — NGỤC TÙ & ĐỨC VUA'; qt.textContent = 'Bí Mật Trong Lâu Đài Cổ'; ql.innerHTML = '• Hạ 5 lính ngục (' + guardsKilled + '/5)<br>• Lên tầng 2 đọc sổ & viết tội Người Con Trai'; }
     }
 
-    window.startGame = function() { document.getElementById('overlay').style.display = 'none'; updateQuest(); try { renderer.domElement.requestPointerLock(); } catch(e) {} };
+    window.startNewGame = function() {
+      const u = (document.getElementById('player-name')?.value || 'NguoiChoi1').trim();
+      localStorage.setItem('ttn_last_user', u); localStorage.removeItem(getSaveKey());
+      document.getElementById('overlay').style.display = 'none'; updateQuest(); playSfx(520, 0.2);
+      try { renderer.domElement.requestPointerLock(); } catch(e) {}
+    };
+    window.continueGame = function() {
+      const raw = localStorage.getItem(getSaveKey()); if (!raw) return startNewGame();
+      const s = JSON.parse(raw); camera.position.set(s.px || 0, s.py || 1.65, s.pz || 3); yaw = s.yaw || 0; pitch = s.pitch || 0;
+      camera.rotation.order = 'YXZ'; camera.rotation.y = yaw; camera.rotation.x = pitch; chapter = s.chapter || 1;
+      hasTorch = !!s.hasTorch; hasAxe = !!s.hasAxe; hasBagItem = !!s.hasBagItem; hasBookItem = !!s.hasBookItem; doorOpen = !!s.doorOpen; mansionOpen = !!s.mansionOpen;
+      woodBag = s.woodBag || 0; woodInBin = s.woodInBin || 0; wolvesCarried = s.wolvesCarried || 0; wolvesTurnedIn = s.wolvesTurnedIn || 0;
+      foundLetter = !!s.foundLetter; has3Keys = !!s.has3Keys; kidRescued = !!s.kidRescued; hasSword2 = !!s.hasSword2; guardsKilled = s.guardsKilled || 0; hp = s.hp || 100;
+      document.getElementById('hp-bar').style.width = hp + '%'; document.getElementById('hp-txt').textContent = hp + '%';
+      if (hasTorch) document.getElementById('s1-ic').textContent = '🔦'; if (hasAxe) document.getElementById('s2-ic').textContent = '🪓'; if (hasBagItem) document.getElementById('s3-ic').textContent = '🎒'; if (hasBookItem) document.getElementById('s4-ic').textContent = '📕';
+      if (doorOpen) startDoor.position.x = -2.1; if (mansionOpen) mansionDoor.position.x = -3.6; if (wolvesTurnedIn >= 5) arrowMarker.visible = true; if (kidRescued) cageGroup.visible = false;
+      (s.doneIds || []).forEach(id => { const it = items.find(x => x.id === id); if (it) { it.done = true; if (it.mesh !== startDoor && it.mesh !== mansionDoor && it.mesh !== cageGroup && it.mesh !== woodBin && it.mesh !== safeBox && it.mesh !== copNpc) it.mesh.visible = false; } });
+      if (Array.isArray(s.doorStates)) s.doorStates.forEach((st, idx) => { doorStates[idx] = st; if (st && roomDoors[idx]) roomDoors[idx].position.y = 4.4; });
+      if (chapter === 2) { ch1Group.visible = false; ch2Group.visible = true; }
+      selectSlot(s.activeSlot || 1); document.getElementById('overlay').style.display = 'none'; updateQuest(); playSfx(620, 0.25);
+      try { renderer.domElement.requestPointerLock(); } catch(e) {}
+    };
+
     window.openBag = function() { if (document.pointerLockElement) document.exitPointerLock(); document.getElementById('bag-items').innerHTML = bag.map((b, i) => '<div style="background:#1e293b;padding:8px;border-radius:8px;cursor:pointer" onclick="document.getElementById(\'bag-detail\').textContent=bag[' + i + '].desc"><b>' + b.name + '</b></div>').join('') || 'Balo trống.'; document.getElementById('bag-modal').style.display = 'flex'; };
     window.closeModal = function(id) { document.getElementById(id).style.display = 'none'; try { renderer.domElement.requestPointerLock(); } catch(e) {} };
     window.checkSafe1 = function() { if (document.getElementById('pz-in').value.trim() === secretCode) { closeModal('puzzle-modal'); has3Keys = true; items.find(x => x.id === 'safe').done = true; say('🕵️ THÁM TỬ NHÍ', 'Két sắt mở! Đã lấy 3 mảnh khóa — mau mở lồng cứu cậu bé!'); updateQuest(); } else alert('❌ Sai mật mã!'); };
     window.submitCrime2 = function() { if (document.getElementById('pz-in').value.toLowerCase().includes('con trai')) { closeModal('puzzle-modal'); cutscene = 360; say('🌲 RỪNG SÂU', 'Cậu chạy bạt mạng vào rừng sâu...'); } else alert('❌ Ghi rõ: Người con trai đã giết Đức Vua.'); };
-
     window.triggerInteract = function() {
       if (!currentTarget) return; handSwing = 1; const id = currentTarget.id;
       if (id === 'torch') { currentTarget.done = true; currentTarget.mesh.visible = false; hasTorch = true; document.getElementById('s1-ic').textContent = '🔦'; selectSlot(1); bag.push(currentTarget); say('🕵️ THÁM TỬ NHÍ', 'Đã nhặt Đèn Pin vào ô 1! Bấm [Q] bật sáng.'); }
@@ -212,7 +246,8 @@
       else if (id === 'bag_item') { currentTarget.done = true; currentTarget.mesh.visible = false; hasBagItem = true; document.getElementById('s3-ic').textContent = '🎒'; selectSlot(3); bag.push(currentTarget); say('🕵️ THÁM TỬ NHÍ', 'Đã nhặt Túi Đựng Đồ vào ô 3! Bấm [3] cầm túi.'); }
       else if (id === 'book1') { currentTarget.done = true; currentTarget.mesh.visible = false; hasBookItem = true; document.getElementById('s4-ic').textContent = '📕'; selectSlot(4); bag.push(currentTarget); say('📕 QUYỂN SỔ RÁCH', currentTarget.desc); }
       else if (id === 'start_door') { currentTarget.done = true; doorOpen = true; startDoor.position.x = -2.1; say('🌲 RỪNG 100KM', 'Cánh cửa mở! Đi thẳng hướng BẮC 2km tới Ngôi Nhà To!'); }
-      else if (id === 'mansion_door') { currentTarget.done = true; mansionOpen = true; mansionDoor.position.x = -3.6; say('🏛️ NGÔI NHÀ TO', 'Cánh cửa lớn bật mở!'); } else if (id === 'room_door') { const idx = currentTarget.idx; doorStates[idx] = true; roomDoors[idx].position.y = 4.4; say('🚪 MỞ CỬA PHÒNG ' + (idx + 1), idx === randomDoorIdx ? 'Đây chính là phòng của cha! Hãy đọc bức thư mật mã trên bàn.' : 'Căn phòng này trống không, hãy thử mở phòng khác!'); }
+      else if (id === 'mansion_door') { currentTarget.done = true; mansionOpen = true; mansionDoor.position.x = -3.6; say('🏛️ NGÔI NHÀ TO', 'Cánh cửa lớn bật mở!'); }
+      else if (id === 'room_door') { const idx = currentTarget.idx; doorStates[idx] = true; roomDoors[idx].position.y = 4.4; say('🚪 MỞ CỬA PHÒNG ' + (idx + 1), idx === randomDoorIdx ? 'Đây chính là phòng của cha! Hãy đọc bức thư mật mã trên bàn.' : 'Căn phòng này trống không!'); }
       else if (id === 'log_drop') { if (!hasBagItem) return say('🕵️ THÁM TỬ NHÍ', 'Cần nhặt Túi Đựng Đồ trên bàn gỗ trước!'); currentTarget.obj.picked = true; currentTarget.obj.mesh.visible = false; woodBag++; say('🪵 NHẶT GỖ', 'Đã bỏ 1 thanh gỗ tròn vào túi (' + woodBag + '/50).'); updateQuest(); }
       else if (id === 'bin') { if (woodBag <= 0) return say('🪵 THÙNG GỖ', 'Chưa có gỗ trong túi!'); woodInBin = Math.min(50, woodInBin + woodBag); woodBag = 0; say('🪵 THÙNG GỖ', 'Đã nộp gỗ (' + woodInBin + '/50).'); }
       else if (id === 'safe') {
@@ -224,16 +259,17 @@
         if (!foundLetter) return say('🔐 KÉT SẮT', 'Hãy đi theo mũi tên vàng vào phòng lấy thư mật mã!');
         if (document.pointerLockElement) document.exitPointerLock();
         document.getElementById('pz-title').textContent = '🔐 NHẬP MÃ KÉT SẮT'; document.getElementById('pz-desc').textContent = 'Nhập mật mã trong thư của cha:';
-        document.getElementById('pz-body').innerHTML = '<input id="pz-in" style="width:100%;padding:9px;border-radius:8px;margin-bottom:8px"/><button class="mini-btn" onclick="checkSafe1()">Mở Két Sắt</button>';
+        document.getElementById('pz-body').innerHTML = '<input id="pz-in" style="width:100%;padding:8px;border-radius:6px;margin-bottom:8px"/><button class="mini-btn" onclick="checkSafe1()">Mở Két Sắt</button>';
         document.getElementById('puzzle-modal').style.display = 'flex';
-      } else if (id === 'father_letter') { if (wolvesTurnedIn < 5) return say('🕵️ THÁM TỬ NHÍ', 'Hoàn thành gỗ và sói trước!'); currentTarget.done = true; currentTarget.mesh.visible = false; foundLetter = true; bag.push(currentTarget); roomDoors[randomDoorIdx].position.y = 4.5; say('✉️ THƯ CỦA CHA', currentTarget.desc); }
+      } else if (id === 'father_letter') { if (wolvesTurnedIn < 5) return say('🕵️ THÁM TỬ NHÍ', 'Hoàn thành gỗ và sói trước!'); currentTarget.done = true; currentTarget.mesh.visible = false; foundLetter = true; bag.push(currentTarget); say('✉️ THƯ CỦA CHA', currentTarget.desc); }
       else if (id === 'cage') { if (!has3Keys) return say('🧒 CẬU BÉ', 'Anh ơi cứu em! Cần mở két sắt lấy 3 mảnh khóa...'); currentTarget.done = true; cageGroup.visible = false; kidRescued = true; say('🧒 CẬU BÉ', 'Mau dẫn em chạy tiếp 5km về phía Bắc gặp chú cảnh sát!'); }
       else if (id === 'cop') { if (!kidRescued) return say('👮‍♂️ CẢNH SÁT', 'Hãy cứu cậu bé ở Ngôi Nhà To trước!'); currentTarget.done = true; say('👮‍♂️ CẢNH SÁT', 'Cậu bé an toàn rồi... KHOAN ĐÃ, COI CHỪNG!!'); setTimeout(() => { chapter = 2; ch1Group.visible = false; ch2Group.visible = true; camera.position.set(0, 1.65, -1); guards = [-5,-2,1,4,7].map(gx => ({ mesh: makeHuman3D(ch2Group, 0x991b1b, 0x0f172a, false), x: gx, z: -8, hp: 100 })); guards.forEach(g => g.mesh.position.set(g.x, 0, g.z)); say('⛓️ CHƯƠNG 2', 'Cậu bị đánh ngất đưa xuống ngục tù! Hạ 5 lính ngục & điều tra cái chết Đức Vua!'); updateQuest(); }, 2500); }
-      else if (id === 'sword2') { currentTarget.done = true; currentTarget.mesh.visible = false; hasSword2 = true; document.getElementById('s2-ic').textContent = '⚔️'; selectSlot(2); say('🕵️ THÁM TỬ NHÍ', 'Đã cầm Kiếm!'); }
+      else if (id === 'sword2') { currentTarget.done = true; currentTarget.mesh.visible = false; hasSword2 = true; selectSlot(2); say('🕵️ THÁM TỬ NHÍ', 'Đã cầm Kiếm!'); }
       else if (id === 'book2') { currentTarget.done = true; currentTarget.mesh.visible = false; bag.push(currentTarget); say('📘 SỔ ĐỨC VUA', currentTarget.desc); }
-      else if (id === 'paper2') { if (document.pointerLockElement) document.exitPointerLock(); document.getElementById('pz-title').textContent = '✍️ VIẾT TỘI TRẠNG'; document.getElementById('pz-desc').textContent = 'Ghi rõ ai đã giết Đức Vua:'; document.getElementById('pz-body').innerHTML = '<input id="pz-in" placeholder="Người con trai..." style="width:100%;padding:9px;border-radius:8px;margin-bottom:8px"/><button class="mini-btn" onclick="submitCrime2()">Ký & Lấy Chìa Khóa</button>'; document.getElementById('puzzle-modal').style.display = 'flex'; }
+      else if (id === 'paper2') { if (document.pointerLockElement) document.exitPointerLock(); document.getElementById('pz-title').textContent = '✍️ VIẾT TỘI TRẠNG'; document.getElementById('pz-desc').textContent = 'Ghi rõ ai đã giết Đức Vua:'; document.getElementById('pz-body').innerHTML = '<input id="pz-in" placeholder="Người con trai..." style="width:100%;padding:8px;border-radius:6px;margin-bottom:8px"/><button class="mini-btn" onclick="submitCrime2()">Ký & Lấy Chìa Khóa</button>'; document.getElementById('puzzle-modal').style.display = 'flex'; }
       updateQuest();
     };
+
     function swingWeapon() {
       if (handSwing > 0) return; handSwing = 1;
       if (chapter === 1 && hasAxe && activeSlot === 2) {
@@ -267,10 +303,8 @@
     document.addEventListener('keyup', e => { keys[e.code] = false; });
     renderer.domElement.addEventListener('mousedown', () => { if (document.getElementById('overlay').style.display !== 'none') return; if (document.pointerLockElement !== renderer.domElement) { try { renderer.domElement.requestPointerLock(); } catch(e) {} } else swingWeapon(); });
     document.addEventListener('mousemove', e => { if (document.pointerLockElement === renderer.domElement && cutscene === 0) { yaw -= e.movementX * 0.0024; pitch = Math.max(-1.2, Math.min(1.2, pitch - e.movementY * 0.0024)); camera.rotation.order = 'YXZ'; camera.rotation.y = yaw; camera.rotation.x = pitch; } });
-
     function animate(now) {
-      const savedU = localStorage.getItem('ttn_last_user'); if (savedU && document.getElementById('player-name')) { document.getElementById('player-name').value = savedU; checkSaveSlot(); }
-    requestAnimationFrame(animate);
+      requestAnimationFrame(animate);
       const dt = Math.min(0.05, (now - lastTime) / 1000); lastTime = now;
       if (biteCooldown > 0) biteCooldown -= dt;
       if (hp > 0 && hp < 100 && document.getElementById('overlay').style.display === 'none') {
@@ -294,38 +328,21 @@
           if (camera.position.z > -2.5 && camera.position.z < 5.5) { if (camera.position.x < -3.5) camera.position.x = -3.5; if (camera.position.x > 3.5) camera.position.x = 3.5; if (camera.position.z > 4.5) camera.position.z = 4.5; }
           const dxT = camera.position.x - (-2.2), dzT = camera.position.z - 2.0;
           if (Math.abs(dxT) < 1.45 && Math.abs(dzT) < 0.85) { if (Math.abs(dxT)/1.45 > Math.abs(dzT)/0.85) camera.position.x = -2.2 + Math.sign(dxT)*1.45; else camera.position.z = 2.0 + Math.sign(dzT)*0.85; }
-                    if (!mansionOpen && Math.abs(camera.position.x) < 11 && camera.position.z < bigHouseZ + 1.5 && camera.position.z > bigHouseZ + 0.5) camera.position.z = bigHouseZ + 1.5;
-          // Chặn đi xuyên 4 tường Ngôi Nhà To (x: -10.4 đến 10.4, z: -116.4 đến -99.6)
+          if (!mansionOpen && Math.abs(camera.position.x) < 11 && camera.position.z < bigHouseZ + 1.5 && camera.position.z > bigHouseZ + 0.5) camera.position.z = bigHouseZ + 1.5;
           if (camera.position.z < bigHouseZ + 0.6 && camera.position.z > bigHouseZ - 17.5 && Math.abs(camera.position.x) < 11.2) {
-            if (camera.position.x < -10.3) camera.position.x = -10.3;
-            if (camera.position.x > 10.3) camera.position.x = 10.3;
-            if (camera.position.z < bigHouseZ - 16.3) camera.position.z = bigHouseZ - 16.3;
-            if (camera.position.z > bigHouseZ + 0.3 && Math.abs(camera.position.x) > 1.8) camera.position.z = bigHouseZ + 0.3;
+            if (camera.position.x < -10.3) camera.position.x = -10.3; if (camera.position.x > 10.3) camera.position.x = 10.3;
+            if (camera.position.z < bigHouseZ - 16.3) camera.position.z = bigHouseZ - 16.3; if (camera.position.z > bigHouseZ + 0.3 && Math.abs(camera.position.x) > 1.8) camera.position.z = bigHouseZ + 0.3;
           }
-          // Chặn đi xuyên Két sắt (-5.2, -104) & Thùng gỗ (-3.1, -104)
           [[-5.2, bigHouseZ - 4, 1.0, 0.95], [-3.1, bigHouseZ - 4, 1.15, 1.0]].forEach(b => {
             const dxB = camera.position.x - b[0], dzB = camera.position.z - b[1];
-            if (Math.abs(dxB) < b[2] && Math.abs(dzB) < b[3]) {
-              if (Math.abs(dxB)/b[2] > Math.abs(dzB)/b[3]) camera.position.x = b[0] + Math.sign(dxB)*b[2];
-              else camera.position.z = b[1] + Math.sign(dzB)*b[3];
-            }
+            if (Math.abs(dxB) < b[2] && Math.abs(dzB) < b[3]) { if (Math.abs(dxB)/b[2] > Math.abs(dzB)/b[3]) camera.position.x = b[0] + Math.sign(dxB)*b[2]; else camera.position.z = b[1] + Math.sign(dzB)*b[3]; }
           });
-          // Chặn đi xuyên hàng 10 cánh cửa hành lang (z = -112) nếu cửa chưa mở
           if (Math.abs(camera.position.z - (bigHouseZ - 12)) < 0.55 && Math.abs(camera.position.x) < 10.2) {
             const dIdx = Math.min(9, Math.max(0, Math.round((camera.position.x + 9) / 2.0)));
             if (!doorStates[dIdx]) camera.position.z = (bigHouseZ - 12) + Math.sign(camera.position.z - (bigHouseZ - 12) || 1) * 0.55;
           }
-                    if (!kidRescued) { const dxC = camera.position.x - 1.5, dzC = camera.position.z - (bigHouseZ - 4); if (Math.abs(dxC) < 1.35 && Math.abs(dzC) < 1.35) { if (Math.abs(dxC) > Math.abs(dzC)) camera.position.x = 1.5 + Math.sign(dxC)*1.35; else camera.position.z = (bigHouseZ - 4) + Math.sign(dzC)*1.35; } }
-          for (const tr of chopTrees) {
-            if (!tr.chopped) {
-              const dxTr = camera.position.x - tr.mesh.position.x, dzTr = camera.position.z - tr.mesh.position.z;
-              const dTr = Math.hypot(dxTr, dzTr);
-              if (dTr > 0.001 && dTr < 0.72) {
-                camera.position.x = tr.mesh.position.x + (dxTr / dTr) * 0.72;
-                camera.position.z = tr.mesh.position.z + (dzTr / dTr) * 0.72;
-              }
-            }
-          }
+          if (!kidRescued) { const dxC = camera.position.x - 1.5, dzC = camera.position.z - (bigHouseZ - 4); if (Math.abs(dxC) < 1.35 && Math.abs(dzC) < 1.35) { if (Math.abs(dxC) > Math.abs(dzC)) camera.position.x = 1.5 + Math.sign(dxC)*1.35; else camera.position.z = (bigHouseZ - 4) + Math.sign(dzC)*1.35; } }
+          for (const tr of chopTrees) { if (!tr.chopped) { const dxTr = camera.position.x - tr.mesh.position.x, dzTr = camera.position.z - tr.mesh.position.z, dTr = Math.hypot(dxTr, dzTr); if (dTr > 0.001 && dTr < 0.72) { camera.position.x = tr.mesh.position.x + (dxTr / dTr) * 0.72; camera.position.z = tr.mesh.position.z + (dzTr / dTr) * 0.72; } } }
         }
         let floorY = 1.65;
         if (chapter === 2 && camera.position.z < -13 && camera.position.z > -24 && Math.abs(camera.position.x) < 7) floorY = 1.65 + Math.min(2.1, Math.max(0, (-13 - camera.position.z) * 0.38));
@@ -354,14 +371,7 @@
       handGroup.position.y = Math.sin(walkBob * 2) * 0.02; if (arrowMarker.visible) arrowMarker.position.y = 3.4 + Math.sin(now * 0.006) * 0.25;
       currentTarget = null;
       for (const lg of droppedLogs) { if (!lg.picked && camera.position.distanceTo(lg.mesh.position) < 2.6) { currentTarget = { id: 'log_drop', label: '🪵 [E] Nhặt Thanh Gỗ Tròn', obj: lg }; break; } }
-            if (!currentTarget && chapter === 1) {
-        for (let d = 0; d < 10; d++) {
-          if (!doorStates[d] && camera.position.distanceTo(roomDoors[d].position) < 2.3) {
-            currentTarget = { id: 'room_door', idx: d, label: '🚪 [E] Mở Cửa Phòng Số ' + (d + 1) };
-            break;
-          }
-        }
-      }
+      if (!currentTarget && chapter === 1) { for (let d = 0; d < 10; d++) { if (!doorStates[d] && camera.position.distanceTo(roomDoors[d].position) < 2.3) { currentTarget = { id: 'room_door', idx: d, label: '🚪 [E] Mở Cửa Phòng Số ' + (d + 1) }; break; } } }
       if (!currentTarget) { for (const it of items) { if (it.ch === chapter && !it.done && camera.position.distanceTo(it.mesh.position) < 2.4) { currentTarget = it; break; } } }
       const btn = document.getElementById('interact-btn'); if (currentTarget) { btn.style.display = 'block'; btn.textContent = currentTarget.label; } else btn.style.display = 'none';
       renderer.render(scene, camera);
@@ -369,25 +379,5 @@
     const savedU = localStorage.getItem('ttn_last_user'); if (savedU && document.getElementById('player-name')) { document.getElementById('player-name').value = savedU; checkSaveSlot(); }
     requestAnimationFrame(animate);
   </script>
-  <script>
-    function startNewGame() {
-      var u = (document.getElementById('player-name')?.value || 'NguoiChoi1').trim();
-      localStorage.setItem('ttn_last_user', u);
-      localStorage.removeItem('ttn_server_' + u.toLowerCase());
-      document.getElementById('overlay').style.display = 'none';
-      if (typeof updateQuest === 'function') updateQuest();
-      try { document.querySelector('canvas')?.requestPointerLock(); } catch(e) {}
-    }
-    function checkSaveSlot() {
-      var u = (document.getElementById('player-name')?.value || '').trim().toLowerCase();
-      var btn = document.getElementById('cont-btn');
-      if (btn) btn.style.display = (u && localStorage.getItem('ttn_server_' + u)) ? 'inline-block' : 'none';
-    }
-  </script>
 </body>
 </html>
-
-
-
-
-
